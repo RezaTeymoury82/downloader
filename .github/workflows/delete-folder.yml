@@ -15,17 +15,25 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Delete the specified folder
         run: |
-          if [ -d "${{ github.event.inputs.folder_name }}" ]; then
-            git rm -rf "${{ github.event.inputs.folder_name }}"
+          FOLDER="${{ github.event.inputs.folder_name }}"
+
+          # اعتبارسنجی ساده برای جلوگیری از مسیرهای ناامن
+          if [[ -z "$FOLDER" || "$FOLDER" == *".."* || "$FOLDER" == /* ]]; then
+            echo "❌ Invalid folder name: $FOLDER"
+            exit 1
+          fi
+
+          if [ -d "$FOLDER" ]; then
+            git rm -rf "$FOLDER"
             git config user.name "github-actions[bot]"
             git config user.email "github-actions[bot]@users.noreply.github.com"
-            git commit -m "Delete folder ${{ github.event.inputs.folder_name }} after download"
-            git push
-            echo "✅ Folder ${{ github.event.inputs.folder_name }} deleted."
+            git commit -m "Delete folder $FOLDER after download"
+            git push origin HEAD
+            echo "✅ Folder $FOLDER deleted."
           else
-            echo "⚠️ Folder ${{ github.event.inputs.folder_name }} not found – nothing to delete."
+            echo "⚠️ Folder $FOLDER not found – nothing to delete."
           fi
